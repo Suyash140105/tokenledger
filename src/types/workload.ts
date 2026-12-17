@@ -44,7 +44,7 @@ export const WorkloadLineInputSchema = z.object({
   label: z.string().trim().min(1).max(120),
   provider: z.string().trim().min(1).max(64),
   modelId: z.string().trim().min(1).max(120),
-  requestsPerMonth: z.number().int().min(1).max(1_000_000_000),
+  requestsPerMonth: z.number().int().min(0).max(1_000_000_000),
   avgInputTokens: z.number().int().min(1).max(2_000_000),
   avgOutputTokens: z.number().int().min(1).max(500_000),
   taskType: z.enum(TASK_TYPES),
@@ -64,6 +64,16 @@ export interface LeverSavingsBreakdown {
   committedCapacityUsd: number;
 }
 
+export interface ModelOptionSummary {
+  provider: string;
+  modelId: string;
+  displayName: string;
+  qualityTierLabel: "Frontier" | "Strong" | "Economy";
+  monthlyBaselineUsd: number;
+  monthlyOptimisedListUsd: number;
+  tradeOff: string;
+}
+
 export interface LineAnalysisSummary {
   lineId: string;
   label: string;
@@ -76,9 +86,14 @@ export interface LineAnalysisSummary {
   monthlySavingsUsd: number;
   reason: string;
   levers: LeverSavingsBreakdown;
+  routingAssumedSplit?: number;
+  routingTargetModelId?: string | null;
+  topOptions?: ModelOptionSummary[];
 }
 
 export interface CostAnalysisSummary {
+  engineVersion?: string;
+  pricingSnapshotDate?: string;
   currentMonthlySpendUsd: number;
   optimisedMonthlySpendUsd: number;
   monthlySavingsUsd: number;
