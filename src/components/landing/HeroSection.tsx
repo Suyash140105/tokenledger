@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -36,15 +37,15 @@ export function HeroSection() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a href="#preview">
+              <Link href="/audit">
                 <Button variant="secondary" size="lg">
-                  Inspect Sample Audit
+                  Start Workload Audit
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
-              </a>
-              <a href="#levers">
+              </Link>
+              <a href="#preview">
                 <Button variant="outline" size="lg">
-                  See Cost Engine Order
+                  Inspect Sample Audit
                 </Button>
               </a>
             </div>

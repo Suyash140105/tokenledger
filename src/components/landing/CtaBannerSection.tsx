@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -20,12 +21,12 @@ export function CtaBannerSection() {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <a href="#preview">
+          <Link href="/audit">
             <Button variant="secondary" size="lg">
-              Review Sample Scenarios
+              Configure Workload Audit
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Button>
-          </a>
+          </Link>
         </div>
       </div>
     </section>

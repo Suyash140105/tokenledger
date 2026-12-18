@@ -26,19 +26,19 @@ export function Footer() {
             </p>
             <ul className="space-y-2 text-sm text-[#475569]">
               <li>
-                <a href="#levers" className="hover:text-[#0b1220]">
+                <Link href="/#levers" className="hover:text-[#0b1220]">
                   Non-double-counted lever order
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#providers" className="hover:text-[#0b1220]">
+                <Link href="/#providers" className="hover:text-[#0b1220]">
                   Six-provider rate card coverage
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#faq" className="hover:text-[#0b1220]">
+                <Link href="/#faq" className="hover:text-[#0b1220]">
                   Data privacy &amp; accuracy FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

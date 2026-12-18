@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
 const navLinks = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#levers", label: "Cost levers" },
-  { href: "#providers", label: "Providers" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#levers", label: "Cost levers" },
+  { href: "/#providers", label: "Providers" },
+  { href: "/#faq", label: "FAQ" },
 ] as const;
 
 export function Header() {
@@ -64,22 +64,22 @@ export function Header() {
           className="hidden items-center gap-7 md:flex"
         >
           {navLinks.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="text-sm font-medium text-[#475569] transition-colors hover:text-[#0b1220] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <a href="#preview">
+          <Link href="/audit">
             <Button variant="primary" size="sm">
-              Inspect Sample Audit
+              Workload Audit
             </Button>
-          </a>
+          </Link>
         </div>
 
         <button
@@ -106,24 +106,24 @@ export function Header() {
         >
           <div className="flex flex-col space-y-3">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-md px-2 py-1.5 text-sm font-medium text-[#334155] hover:bg-[#f8fafc] hover:text-[#0b1220]"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
-            <a
-              href="#preview"
+            <Link
+              href="/audit"
               onClick={() => setMobileMenuOpen(false)}
               className="pt-1"
             >
               <Button variant="primary" size="md" className="w-full">
-                Inspect Sample Audit
+                Workload Audit
               </Button>
-            </a>
+            </Link>
           </div>
         </nav>
       ) : null}

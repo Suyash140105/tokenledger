@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   jsonb,
   numeric,
   pgTable,
@@ -98,7 +99,32 @@ export const leads = pgTable(
   ],
 );
 
+export const llmDailyBudgets = pgTable("llm_daily_budgets", {
+  budgetDate: varchar("budget_date", { length: 10 }).primaryKey(),
+  reservedMicroUsd: integer("reserved_micro_usd").notNull().default(0),
+  spentMicroUsd: integer("spent_micro_usd").notNull().default(0),
+  requestCount: integer("request_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const intakeRateLimits = pgTable(
+  "intake_rate_limits",
+  {
+    bucketKey: varchar("bucket_key", { length: 96 }).primaryKey(),
+    requestCount: integer("request_count").notNull().default(0),
+    windowEnd: timestamp("window_end", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("intake_rate_limits_window_end_idx").on(table.windowEnd)],
+);
+
 export type ReportRow = typeof reports.$inferSelect;
 export type NewReportRow = typeof reports.$inferInsert;
 export type LeadRow = typeof leads.$inferSelect;
 export type NewLeadRow = typeof leads.$inferInsert;
+export type LlmDailyBudgetRow = typeof llmDailyBudgets.$inferSelect;
+export type IntakeRateLimitRow = typeof intakeRateLimits.$inferSelect;

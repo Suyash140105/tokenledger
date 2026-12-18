@@ -17,6 +17,7 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "clsx": "^2.1.1",
+    "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.93.0",
     "next": "16.5.2",
@@ -35,6 +36,15 @@
     "eslint-config-next": "16.5.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "drizzle-kit": {
+      "@esbuild-kit/esm-loader": {
+        "@esbuild-kit/core-utils": {
+          "esbuild": "^0.25.4"
+        }
+      }
+    }
   }
 }
