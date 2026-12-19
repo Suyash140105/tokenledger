@@ -3,13 +3,16 @@
 import * as React from "react";
 import {
   AlertCircle,
+  Calculator,
   CheckCircle2,
   Plus,
   RotateCcw,
 } from "lucide-react";
+import { ResultsDashboard } from "@/components/results/ResultsDashboard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { analyzeWorkload, CostEngineError } from "@/lib/pricing";
 import { formatInteger } from "@/lib/utils";
 import {
   computeWorkloadVolumeStats,
@@ -23,7 +26,7 @@ import {
   type PersistedWorkbenchState,
   type WorkloadLineDraft,
 } from "@/lib/workload/form-state";
-import type { WorkloadLineInput } from "@/types/workload";
+import type { CostAnalysisSummary, WorkloadLineInput } from "@/types/workload";
 import { PlainEnglishIntakeCard } from "./PlainEnglishIntakeCard";
 import { WorkloadLineEditor } from "./WorkloadLineEditor";
 
@@ -128,7 +131,14 @@ export function WorkloadWorkbench() {
   const { plainEnglishText, lines } = state;
 
   const [showValidation, setShowValidation] = React.useState(false);
-  const [validatedSuccess, setValidatedSuccess] = React.useState(false);
+  const [calculationError, setCalculationError] = React.useState<string | null>(
+    null,
+  );
+  const [analysisState, setAnalysisState] = React.useState<{
+    summary: CostAnalysisSummary;
+    analyzedLines: WorkloadLineInput[];
+    snapshot: string;
+  } | null>(null);
 
   const validation = React.useMemo(
     () => validateWorkloadDrafts(lines),
@@ -138,6 +148,12 @@ export function WorkloadWorkbench() {
     () => computeWorkloadVolumeStats(lines),
     [lines],
   );
+  const currentLinesSnapshot = React.useMemo(
+    () => JSON.stringify(lines),
+    [lines],
+  );
+  const isResultsStale =
+    analysisState !== null && analysisState.snapshot !== currentLinesSnapshot;
 
   function handleDescriptionChange(value: string) {
     setWorkbenchState((prev) => ({
@@ -155,8 +171,10 @@ export function WorkloadWorkbench() {
         ...prev,
         lines: drafts,
       }));
+      // Force explicit review & recalculation after AI extraction
       setShowValidation(true);
-      setValidatedSuccess(false);
+      setAnalysisState(null);
+      setCalculationError(null);
     }
   }
 
@@ -173,7 +191,7 @@ export function WorkloadWorkbench() {
         },
       ],
     }));
-    setValidatedSuccess(false);
+    setCalculationError(null);
   }
 
   function handleDuplicateLine(index: number) {
@@ -194,7 +212,7 @@ export function WorkloadWorkbench() {
         ...prev.lines.slice(index + 1),
       ],
     }));
-    setValidatedSuccess(false);
+    setCalculationError(null);
   }
 
   function handleRemoveLine(id: string) {
@@ -203,7 +221,7 @@ export function WorkloadWorkbench() {
       ...prev,
       lines: prev.lines.filter((line) => line.id !== id),
     }));
-    setValidatedSuccess(false);
+    setCalculationError(null);
   }
 
   function handleUpdateLine(id: string, updated: WorkloadLineDraft) {
@@ -211,18 +229,46 @@ export function WorkloadWorkbench() {
       ...prev,
       lines: prev.lines.map((line) => (line.id === id ? updated : line)),
     }));
-    setValidatedSuccess(false);
+    setCalculationError(null);
   }
 
   function handleReset() {
     resetWorkbenchStore();
     setShowValidation(false);
-    setValidatedSuccess(false);
+    setAnalysisState(null);
+    setCalculationError(null);
   }
 
-  function handleVerifyWorkload() {
+  function runCalculation(scrollToResults = true) {
     setShowValidation(true);
-    setValidatedSuccess(validation.isValid);
+    setCalculationError(null);
+
+    if (!validation.isValid) {
+      return;
+    }
+
+    try {
+      const summary = analyzeWorkload(validation.validLines);
+      setAnalysisState({
+        summary,
+        analyzedLines: validation.validLines,
+        snapshot: currentLinesSnapshot,
+      });
+
+      if (scrollToResults && typeof document !== "undefined") {
+        window.requestAnimationFrame(() => {
+          document
+            .getElementById("results")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    } catch (error) {
+      setCalculationError(
+        error instanceof CostEngineError
+          ? error.message
+          : "Unable to calculate cost breakdown for the current workload inputs.",
+      );
+    }
   }
 
   return (
@@ -289,7 +335,7 @@ export function WorkloadWorkbench() {
         </div>
       </section>
 
-      {/* Token Volume Summary & Validation Readiness Bar (Phase 3 boundary) */}
+      {/* Token Volume Summary & Calculate Action Bar */}
       <Card className="border-[#0b1220]/15 bg-white">
         <CardContent className="flex flex-col justify-between gap-5 p-6 md:flex-row md:items-center">
           <div className="space-y-2">
@@ -299,7 +345,7 @@ export function WorkloadWorkbench() {
               </span>
               <Badge variant={validation.isValid ? "emerald" : "amber"}>
                 {validation.isValid
-                  ? "Schema Valid"
+                  ? "Ready to Calculate"
                   : `${validation.totalErrorCount} field(s) need review`}
               </Badge>
             </div>
@@ -336,12 +382,17 @@ export function WorkloadWorkbench() {
               type="button"
               variant="primary"
               size="lg"
-              onClick={handleVerifyWorkload}
+              onClick={() => runCalculation(true)}
             >
-              Validate Workload Inputs
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+              {analysisState
+                ? isResultsStale
+                  ? "Recalculate Cost Breakdown"
+                  : "Refresh Cost Breakdown"
+                : "Calculate Cost Breakdown"}
             </Button>
             <span className="text-xs text-[#64748b]">
-              Results dashboard &amp; savings charts unlock in Phase 4.
+              100% deterministic math from verified provider rate cards.
             </span>
           </div>
         </CardContent>
@@ -353,25 +404,46 @@ export function WorkloadWorkbench() {
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Fix the highlighted validation errors above before continuing.
+              Fix the highlighted validation errors above before calculating
+              costs.
             </span>
           </div>
         ) : null}
 
-        {validatedSuccess && validation.isValid ? (
+        {calculationError ? (
+          <div
+            role="alert"
+            className="flex items-center gap-2 border-t border-[#fecaca] bg-[#fef2f2] px-6 py-3 text-sm text-[#991b1b]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{calculationError}</span>
+          </div>
+        ) : null}
+
+        {analysisState && !isResultsStale && validation.isValid ? (
           <div
             role="status"
             className="flex items-center gap-2 border-t border-[#a7f3d0] bg-[#ecfdf5] px-6 py-3 text-sm text-[#065f46]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              All {validation.validLines.length} workload{" "}
-              {validation.validLines.length === 1 ? "line is" : "lines are"}{" "}
-              validated and persisted locally, ready for Phase 4 cost analysis.
+              Calculated {analysisState.summary.lines.length} workload{" "}
+              {analysisState.summary.lines.length === 1 ? "line" : "lines"}{" "}
+              deterministically. Scroll below to review your savings report.
             </span>
           </div>
         ) : null}
       </Card>
+
+      {analysisState ? (
+        <ResultsDashboard
+          analysis={analysisState.summary}
+          analyzedLines={analysisState.analyzedLines}
+          isStale={isResultsStale}
+          canRecalculate={validation.isValid}
+          onRecalculate={() => runCalculation(false)}
+        />
+      ) : null}
     </div>
   );
 }

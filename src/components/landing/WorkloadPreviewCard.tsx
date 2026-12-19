@@ -129,8 +129,8 @@ export function WorkloadPreviewCard() {
               Workload Structure Preview
             </CardTitle>
           </div>
-          <Badge variant="amber">
-            Illustrative Preview · Engine in Phase 2
+          <Badge variant="neutral">
+            Illustrative Sample Scenario
           </Badge>
         </div>
         <div

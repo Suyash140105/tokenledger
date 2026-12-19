@@ -23,7 +23,7 @@ export default function AuditPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="emerald">Phase 3 · Workload Input &amp; AI Intake</Badge>
+          <Badge variant="emerald">Workload Audit &amp; Cost Optimizer</Badge>
           <Badge variant="neutral">No Login Required</Badge>
         </div>
 
